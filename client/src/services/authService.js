@@ -20,9 +20,6 @@ export const authService = {
 export const analysisService = {
   async analyze(formData, onUploadProgress) {
     const response = await api.post('/analyze', formData, {
-      headers: {
-        'Content-Type': 'multipart/form-data'
-      },
       onUploadProgress
     });
     return response.data;

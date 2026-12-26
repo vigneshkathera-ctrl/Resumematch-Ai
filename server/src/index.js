@@ -53,14 +53,21 @@ app.use(
         return callback(null, true);
       }
 
+      const isLocalDevOrigin =
+        process.env.NODE_ENV !== 'production' &&
+        /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+
       const isAllowed =
         allowedOrigins.includes(origin) ||
+        isLocalDevOrigin ||
         origin.endsWith('.vercel.app');
 
       if (isAllowed) {
         return callback(null, true);
       }
-      return callback(new Error(`CORS policy does not allow access from origin: ${origin}`));
+      const corsError = new Error(`CORS policy does not allow access from origin: ${origin}`);
+      corsError.statusCode = 403;
+      return callback(corsError);
     },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],

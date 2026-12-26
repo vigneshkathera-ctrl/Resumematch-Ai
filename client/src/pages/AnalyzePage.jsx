@@ -131,15 +131,17 @@ export const AnalyzePage = () => {
     formData.append('resume', file);
     formData.append('jobDescription', jobDescription);
 
+    let timer;
+    let timer2;
     try {
       setIsSubmitting(true);
       setStatusMessage('Extracting plain text from PDF resume...');
 
-      const timer = setTimeout(() => {
+      timer = setTimeout(() => {
         setStatusMessage('Evaluating resume against job requirements with Gemini AI...');
       }, 1500);
 
-      const timer2 = setTimeout(() => {
+      timer2 = setTimeout(() => {
         setStatusMessage('Computing ATS score, missing keywords & bullet improvements...');
       }, 4000);
 
@@ -149,9 +151,6 @@ export const AnalyzePage = () => {
           setUploadProgress(percent);
         }
       });
-
-      clearTimeout(timer);
-      clearTimeout(timer2);
 
       if (response.success && response.data?._id) {
         navigate(`/results/${response.data._id}`, { state: { analysis: response.data } });
@@ -174,16 +173,33 @@ export const AnalyzePage = () => {
           message:
             'You have exceeded the hourly analysis quota. Please wait a few moments before submitting another resume.'
         });
+      } else if (err.code === 'ECONNABORTED') {
+        setError({
+          type: 'timeout',
+          title: 'Request Timed Out',
+          message:
+            'The AI analysis took too long to respond. Please try again in a moment.'
+        });
+      } else if (!err.response) {
+        setError({
+          type: 'network_error',
+          title: 'Cannot Reach Backend Server',
+          message:
+            'Could not connect to the backend API (likely a CORS block, network drop, or server restart). Ensure the backend is running on port 5000 and try again.'
+        });
       } else {
         setError({
           type: 'server_error',
           title: 'Analysis Failed',
           message:
             resp?.message ||
+            err.message ||
             'An unexpected error occurred while communicating with the AI service. Please verify your file and try again.'
         });
       }
     } finally {
+      clearTimeout(timer);
+      clearTimeout(timer2);
       setIsSubmitting(false);
       setUploadProgress(0);
       setStatusMessage('');
